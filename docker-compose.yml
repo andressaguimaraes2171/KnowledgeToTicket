@@ -1,0 +1,40 @@
+services:
+    app:
+        user: "${UID:-1000}:${GID:-1000}"
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: knowledge_to_ticket_app
+        working_dir: /app
+        volumes:
+            - .:/app
+        depends_on:
+            - database
+            - rabbitmq
+        environment:
+            APP_ENV: dev
+            DATABASE_URL: "postgresql://app:app@database:5432/knowledge_to_ticket?serverVersion=16&charset=utf8"
+            MESSENGER_TRANSPORT_DSN: "amqp://guest:guest@rabbitmq:5672/%2f/messages"
+        command: tail -f /dev/null
+
+    database:
+        image: postgres:16-alpine
+        container_name: knowledge_to_ticket_db
+        environment:
+            POSTGRES_DB: knowledge_to_ticket
+            POSTGRES_USER: app
+            POSTGRES_PASSWORD: app
+        ports:
+            - "5432:5432"
+        volumes:
+            - database_data:/var/lib/postgresql/data
+
+    rabbitmq:
+        image: rabbitmq:3-management-alpine
+        container_name: knowledge_to_ticket_rabbitmq
+        ports:
+            - "5672:5672"
+            - "15672:15672"
+
+volumes:
+    database_data:
